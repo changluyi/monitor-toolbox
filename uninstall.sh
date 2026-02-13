@@ -3,6 +3,24 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PID_FILE="$SCRIPT_DIR/monitor-logs/pids/monitor.pids"
+
+kill_tree() {
+    local pid=$1
+    local child
+
+    for child in $(pgrep -P "$pid" 2>/dev/null); do
+        kill_tree "$child"
+    done
+
+    if kill -0 "$pid" >/dev/null 2>&1; then
+        kill "$pid" >/dev/null 2>&1 || true
+        sleep 0.2
+        if kill -0 "$pid" >/dev/null 2>&1; then
+            kill -9 "$pid" >/dev/null 2>&1 || true
+        fi
+    fi
+}
 
 cron_tag="# kube-ovn-monitor rotate"
 cron_line="0 * * * * /usr/local/bin/rotate.sh >/dev/null 2>&1"
@@ -29,12 +47,33 @@ crontab "${tmp_cron}.new"
 
 rm -f "$tmp_cron" "${tmp_cron}.new"
 
-if pgrep -f "/usr/local/bin/monitor.sh" >/dev/null 2>&1; then
-    pkill -f "/usr/local/bin/monitor.sh"
-fi
+if [ -f "$PID_FILE" ]; then
+    while read -r pid name; do
+        if [ -n "$pid" ]; then
+            kill_tree "$pid"
+        fi
+    done < "$PID_FILE"
+    rm -f "$PID_FILE"
+else
+    if pgrep -f "/usr/local/bin/monitor.sh" >/dev/null 2>&1; then
+        pkill -f "/usr/local/bin/monitor.sh"
+    fi
 
-if pgrep -f "$SCRIPT_DIR/tools/monitor.sh" >/dev/null 2>&1; then
-    pkill -f "$SCRIPT_DIR/tools/monitor.sh"
+    if pgrep -f "$SCRIPT_DIR/tools/monitor.sh" >/dev/null 2>&1; then
+        pkill -f "$SCRIPT_DIR/tools/monitor.sh"
+    fi
+
+    if pgrep -f "kubectl-ko.*tcpdump" >/dev/null 2>&1; then
+        pkill -f "kubectl-ko.*tcpdump"
+    fi
+
+    if pgrep -f "kubectl exec.*tcpdump" >/dev/null 2>&1; then
+        pkill -f "kubectl exec.*tcpdump"
+    fi
+
+    if pgrep -f "tcpdump -nn -i" >/dev/null 2>&1; then
+        pkill -f "tcpdump -nn -i"
+    fi
 fi
 
 rm -f "/usr/local/bin/monitor.sh" "/usr/local/bin/rotate.sh" "/usr/local/bin/kubectl-ko"

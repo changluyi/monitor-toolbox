@@ -20,6 +20,8 @@ DUMP_INTERVAL_SECONDS="${DUMP_INTERVAL_SECONDS:-5}"
 
 # 监控日志目录
 MONITOR_LOG_DIR="$LOG_DIR"
+PID_DIR="$MONITOR_LOG_DIR/pids"
+PID_FILE="$PID_DIR/monitor.pids"
 
 # 颜色输出
 RED='\033[0;31m'
@@ -50,6 +52,8 @@ start_bg() {
     "$@" &
     BG_PIDS+=("$!")
     BG_NAMES+=("$name")
+
+    echo "$! $name" >> "$PID_FILE"
 }
 
 wait_all() {
@@ -339,6 +343,7 @@ setup_log_dirs() {
     mkdir -p "$MONITOR_LOG_DIR/coredns_tcpdump"
     mkdir -p "$MONITOR_LOG_DIR/datapath"
     mkdir -p "$MONITOR_LOG_DIR/conntrack"
+    mkdir -p "$PID_DIR"
 }
 
 # 执行 tcpdump 抓包（ovs pod 的 genev_sys_* 网卡）
@@ -528,6 +533,7 @@ main() {
 
     # 创建日志目录
     setup_log_dirs
+    : > "$PID_FILE"
 
     # 抓取 ovs pods 的 genev_sys_* 网卡
     log_info "======================================"

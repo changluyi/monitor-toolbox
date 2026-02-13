@@ -26,8 +26,8 @@
 
 可选参数（安装时生效）：
 
-- `ROTATE_MODE`：日志切割频率（`15min` / `30min` / `hourly`，默认 `hourly`）
-- `ROTATE_SIZE_MB`：日志切割大小阈值（默认 `500`）
+- `ROTATE_MODE`：日志切割频率（`15min` / `30min` / `hourly`，默认 `30min`）
+- `ROTATE_SIZE_MB`：日志切割大小阈值（默认 `200`）
 
 示例：
 

@@ -58,7 +58,7 @@ chmod +x "$TARGET_DIR/kubectl-ko" "$monitor_wrapper" "$rotate_wrapper" "$prune_w
 
 echo "[INFO] install done"
 
-ROTATE_MODE="${ROTATE_MODE:-hourly}"
+ROTATE_MODE="${ROTATE_MODE:-30min}"
 
 case "$ROTATE_MODE" in
     15min)
@@ -83,7 +83,7 @@ ${ROTATE_CRON} ROTATE_SIZE_MB=${ROTATE_SIZE_MB:-500} /usr/local/bin/rotate.sh >/
 CRON
 
 cron_tag="# kube-ovn-monitor rotate"
-ROTATE_SIZE_MB="${ROTATE_SIZE_MB:-500}"
+ROTATE_SIZE_MB="${ROTATE_SIZE_MB:-200}"
 cron_line="${ROTATE_CRON} ROTATE_SIZE_MB=${ROTATE_SIZE_MB} /usr/local/bin/rotate.sh >/dev/null 2>&1"
 
 tmp_cron="$(mktemp)"
